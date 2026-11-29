@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Run the tool with the project's Python environment: ./insta2info --help
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PYTHONPATH="$here/src" exec "$here/.venv/bin/python" -m insta2info.cli "$@"

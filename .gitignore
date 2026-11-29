@@ -1,0 +1,8 @@
+data/
+internetExtract/
+.env
+__pycache__/
+# Instagram export pages are personal data
+saved_*.html
+.venv/
+.pytest_cache/

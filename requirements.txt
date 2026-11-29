@@ -1,0 +1,5 @@
+faster-whisper==1.2.1
+numpy
+# Instagram changes often: upgrade this when downloads start failing.
+yt-dlp>=2026.11.23
+pytest
