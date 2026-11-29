@@ -1,4 +1,4 @@
-# insta2info: handover (2026-11-29, 16:25 UTC)
+# insta2info: handover (2026-11-29, 17:36 UTC)
 
 The current state. `REQUIREMENTS.md` still holds the goal and background research, but its workflow,
 AI choice and status sections are out of date.
@@ -29,8 +29,8 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | Step | State |
 |---|---|
 | 1 List | Done: 629 items (570 reels, 59 posts) from `internetExtract/extract.json` |
-| 2 Download | 62 done, 2 no video, 5 failed (posts, probably photo slideshows), 560 waiting |
-| 3, 4 Transcripts, pictures | 54 and 55 done |
+| 2 Download | 67 done, 2 no video, 6 failed (so far posts, probably photo slideshows), 554 waiting |
+| 3, 4 Transcripts, pictures | 62 and 62 done |
 | 5 Summaries | Code built and tested with a stand-in. **Never run with the real `agy`.** 0 made |
 | 6 Topics | Not built |
 | 7 Use | Keyword search built. Topic notes and action plans not built |
@@ -51,19 +51,22 @@ working; `./insta2info status` is the truth.
 - Old machine: about 6 minutes per video, with other programs loading the processor heavily.
 
 ## Move to the new system
-**On the old system**, stop the run first (never run both machines on the same list):
+Code and notes are on GitHub: <https://github.com/phanikumarvankadari-code/Insta2info> (public when
+first pushed). Progress is **not** on GitHub: `data/` and `internetExtract/` are personal and excluded.
+
+**On the old system**, stop the run first (never run both machines on the same list), then pack the data:
 ```bash
 pkill -f 'insta2info.cli run'            # safe: unfinished work is redone
 pgrep -af 'insta2info.cli run'            # should print nothing
-cd ~/tools && tar --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache \
-    -czf insta2info-move.tar.gz insta2info
+cd ~/tools/insta2info && tar -czf ../insta2info-data.tar.gz data internetExtract
 ```
-The archive holds **personal data** (saved list, videos). Copy it directly (USB or `scp`).
-GitHub alone is not enough: `data/` and `internetExtract/` are excluded from it.
+The archive holds **personal data** (saved list, videos). Copy `~/tools/insta2info-data.tar.gz` directly
+(USB or `scp`); never upload it anywhere public.
 
-**On the new system** (needs Python 3 and `ffmpeg`):
+**On the new system** (needs Git, Python 3 and `ffmpeg`):
 ```bash
-tar -xzf insta2info-move.tar.gz && cd insta2info
+git clone https://github.com/phanikumarvankadari-code/Insta2info.git insta2info && cd insta2info
+tar -xzf /path/to/insta2info-data.tar.gz
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest -q tests      # 16 passed on the old system
 ./insta2info status
@@ -82,12 +85,13 @@ For summaries, install Google's `agy`, sign in, and set the data-use preference.
 5. Make summaries searchable.
 6. Build topics (local multilingual embeddings), topic notes and action plans.
 7. Treat "No video formats found" as "no video", so it is not retried.
-8. GitHub (optional): not connected. Suggested private repository `insta2info`; needs the address and
-   commit name and email. `gh` was not installed and git had no identity.
+8. Git: pushed to the GitHub repository above (`main`). The owner was advised to make it private. A
+   second, self-hosted remote was set up on the old machine, but its SSH port could not be reached, so
+   nothing was pushed there. Do not commit personal data or server addresses.
 
 ## Files
 - Commands: `README.md`. Code: `src/insta2info/`. Tests: `tests/`.
 - `data/`: `insta2info.db`, `media/`, `cases/<id>/` (pictures, transcript), `results.md`, `logs/`.
 - `scripts/agy_test/`: earlier standalone 5-video test, now largely replaced by `summarize`.
-- `scripts/agy_test/saved_*.html`: Instagram export pages (personal, excluded from git). Better moved to
-  `internetExtract/`.
+- `scripts/agy_test/saved_*.html` (old machine only): Instagram export pages, personal and excluded from
+  git. Move them to `internetExtract/` before packing if they are still wanted.
