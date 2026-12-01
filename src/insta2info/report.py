@@ -58,14 +58,16 @@ def plain(value) -> str:
 
 def write_summaries(conn: sqlite3.Connection, root: Path) -> tuple[Path, int]:
     rows = conn.execute(
-        """SELECT v.id, v.url, v.owner, v.saved_at, s.record FROM summaries s JOIN videos v ON v.id = s.id
+        """SELECT v.id, v.url, v.owner, v.saved_at, s.record, s.model FROM summaries s JOIN videos v ON v.id = s.id
            ORDER BY v.saved_at DESC"""
     ).fetchall()
-    lines = ["# Summaries made with agy", "", f"{len(rows)} videos. Claims are the creators' own.", ""]
+    lines = ["# Summaries", "", f"{len(rows)} videos. Claims are the creators' own.", ""]
     for row in rows:
         record = json.loads(row["record"])
         lines += [
             f"## {plain(record.get('takeaway', ''))}",
+            "",
+            f"*Written by {plain(row['model']) or 'agy'}.*",
             "",
             f"<{row['url']}> by @{re.sub(r'[^\w.]', '', row['owner'])}, saved {(row['saved_at'] or '')[:10]}",
             "",

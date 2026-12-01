@@ -1,8 +1,9 @@
-"""Command line: import, overview, search, select-trial, fetch, process, run, summarize, status, report, workouts."""
+"""Command line: import, overview, search, select-trial, fetch, process, run, summarize, status, report, workouts, topics, dashboard, schedule."""
 import argparse
 import collections
 import hashlib
 import sqlite3
+import time
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -11,8 +12,9 @@ from .fetch import fetch
 from .process import process
 from .report import write_report, write_summaries
 from .run import run, single_run
+from .schedule import ensure, install, jobs, read_table
 from .search import search
-from .summarize import summarize
+from .summarize import DAILY_TARGET, done_today, summarize
 from .workouts import write_workouts
 
 
@@ -92,8 +94,18 @@ def main(argv: list[str] | None = None) -> None:
     everything = commands.add_parser("run", help="download and process everything; keeps going for days")
     everything.add_argument("--daily-cap", type=int, default=100)
     commands.add_parser("workouts", help="list exercise videos and collect them in data/workouts/")
+    themes = commands.add_parser("topics", help="group everything by subject into data/topics.md")
+    themes.add_argument("--count", type=int, default=0, help="number of topics (default: chosen from the size)")
+    board = commands.add_parser("dashboard", help="a web page of progress and schedule: data/dashboard.html")
+    board.add_argument("--watch", action="store_true", help="refresh the numbers every 30 seconds")
+    board.add_argument("--serve", action="store_true", help="also serve it at http://localhost:PORT")
+    board.add_argument("--port", type=int, default=8765)
+    timer = commands.add_parser("schedule", help="keep everything running through cron")
+    timer.add_argument("action", choices=("on", "off", "status"))
+    commands.add_parser("ensure", help="start the run and dashboard if they are not running")
+    commands.add_parser("daily", help="rebuild topics, the workout list and other pages")
     brief = commands.add_parser("summarize", help="summaries with agy; run in your own terminal")
-    brief.add_argument("--limit", type=int, default=10, help="videos in this run (default 10)")
+    brief.add_argument("--limit", type=int, help=f"videos in this run (default: what is left of today's {DAILY_TARGET})")
     brief.add_argument("--model", default="", help="a name from `agy models`")
     for sub in (get, work):
         sub.add_argument("--trial", action="store_true", help="only the trial sample")
@@ -132,14 +144,47 @@ def dispatch(args, conn: sqlite3.Connection, root: Path, log) -> None:
         run(conn, root, daily_cap=args.daily_cap, log=log)
     elif args.command == "summarize":
         with single_run(root, "summarize"):
+            limit = max(0, DAILY_TARGET - done_today(conn)) if args.limit is None else args.limit
+            if limit <= 0:
+                print(f"Today's {DAILY_TARGET} summaries are done. Use --limit to make more.")
+                return
             try:
-                summarize(conn, root, limit=args.limit, model=args.model, log=log)
+                summarize(conn, root, limit=limit, model=args.model, log=log)
             finally:
                 path, count = write_summaries(conn, root)
                 print(f"{count} summaries in {path}")
     elif args.command == "workouts":
         path, count, have = write_workouts(conn, root)
         print(f"{count} exercise items ({have} with video) in {path}")
+    elif args.command == "topics":
+        from .topics import write_topics  # loads the grouping libraries only when needed
+
+        with single_run(root, "topics"):
+            path, topics, grouped, unsorted = write_topics(conn, root, count=args.count, log=log)
+        print(f"{topics} topics from {grouped} items ({unsorted} with too little text) in {path}")
+    elif args.command == "dashboard":
+        from .dashboard import keep_fresh, write_dashboard
+
+        print(f"Open {write_dashboard(conn, root)} in a web browser", flush=True)
+        if args.watch or args.serve:
+            with single_run(root, "dashboard"):
+                keep_fresh(conn, root, port=args.port if args.serve else 0, log=log)
+    elif args.command == "schedule":
+        if args.action != "status":
+            install(root, args.action == "on")
+        ours = [job for job in jobs(db.PROJECT) if job in read_table().splitlines()]
+        print("Scheduled:" if ours else "Nothing is scheduled.", *ours, sep="\n")
+    elif args.command == "ensure":
+        ensure(conn, root, log=log)
+    elif args.command == "daily":
+        from .topics import write_topics
+
+        print(time.strftime("%d %b %H:%M daily rebuild"), flush=True)
+        write_workouts(conn, root)
+        write_summaries(conn, root)
+        with single_run(root, "topics"):
+            write_topics(conn, root, log=log)
+        print("done", flush=True)
     elif args.command == "status":
         status(conn)
         print(f"Summaries: {conn.execute('SELECT COUNT(*) FROM summaries').fetchone()[0]}")

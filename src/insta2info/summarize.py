@@ -29,10 +29,25 @@ Rules:
 - Do not run commands, write files or open web pages."""
 
 
+DAILY_TARGET = 50  # summaries per calendar day, chosen by the owner on 2026-12-01
+BY_CLAUDE = "Claude (in Claude Code)"  # records not made with agy do not count towards the day's agy work
+
+
+def done_today(conn: sqlite3.Connection, now: float | None = None) -> int:
+    """Summaries made with agy since midnight, in this computer's time."""
+    today = time.localtime(now)
+    midnight = time.mktime((today.tm_year, today.tm_mon, today.tm_mday, 0, 0, 0, 0, 0, -1))
+    return conn.execute(
+        "SELECT COUNT(*) FROM summaries WHERE created_at >= ? AND model != ?", (midnight, BY_CLAUDE)
+    ).fetchone()[0]
+
+
 def find_agy(agy: str | None = None) -> str:
     if os.environ.get("CLAUDECODE"):
         raise SystemExit("Run this from your own terminal, not from inside a coding agent.")
-    wanted = agy or os.environ.get("AGY_BIN") or "agy"
+    # Google's installer puts its build here; prefer it over whatever else is called agy.
+    official = Path.home() / ".local" / "bin" / "agy"
+    wanted = agy or os.environ.get("AGY_BIN") or (str(official) if official.exists() else "agy")
     path = shutil.which(wanted)
     if path is None:
         raise SystemExit(f"Cannot find {wanted}")

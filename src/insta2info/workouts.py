@@ -19,8 +19,8 @@ TAG_PARTS = ("workout", "exercise", "gym", "yoga", "fitness", "calisthenics", "s
 
 def why(caption: str, hashtags: str, transcript: str, record: dict | None) -> str:
     """The reason an item counts as exercise content, or an empty string."""
-    if record is not None and record.get("exercises"):
-        return "the summary lists exercises"
+    if record is not None:  # someone has looked at the whole item, which beats matching words
+        return "exercises in its summary" if record.get("exercises") else ""
     found = {m.lower() for m in WORDS.findall(caption)}
     found |= {part for tag in hashtags.lower().split() for part in TAG_PARTS if part in tag}
     spoken = {m.lower() for m in WORDS.findall(transcript)}
@@ -28,6 +28,17 @@ def why(caption: str, hashtags: str, transcript: str, record: dict | None) -> st
     if found or len(spoken) >= 2:
         return "words: " + ", ".join(sorted(found | spoken)[:6])
     return ""
+
+
+def _drop_unlisted(root: Path, folder: Path, unlisted: list[str]) -> None:
+    """Remove extra names of videos no longer listed. The video itself stays in media/."""
+    for video_id in unlisted:
+        video = media_file(root, video_id)
+        if video is None:
+            continue
+        for copy in folder.glob(f"*_{video_id}{video.suffix}"):
+            if copy.samefile(video):
+                copy.unlink()
 
 
 def write_workouts(conn: sqlite3.Connection, root: Path) -> tuple[Path, int, int]:
@@ -44,6 +55,10 @@ def write_workouts(conn: sqlite3.Connection, root: Path) -> tuple[Path, int, int
         if reason:
             entries.append((row, record, reason, media_file(root, row["id"])))
 
+    # Summarised first, then those with a video; newest first within each.
+    entries.sort(key=lambda e: (e[1] is None, e[3] is None))
+    listed = {row["id"] for row, *_ in entries}
+    _drop_unlisted(root, folder, [row["id"] for row in rows if row["id"] not in listed])
     have = sum(video is not None for *_, video in entries)
     lines = [
         "# Workouts and exercises", "",
@@ -66,8 +81,14 @@ def write_workouts(conn: sqlite3.Connection, root: Path) -> tuple[Path, int, int
                     shutil.copy2(video, copy)
             lines += [f"[Watch the video](workouts/{name})", ""]
         for exercise in (record or {}).get("exercises") or []:
-            detail = ", ".join(plain(exercise[k]) for k in ("sets_reps", "how_to", "time") if exercise.get(k))
-            lines.append(f"- **{plain(exercise.get('name', ''))}** {detail}")
+            reps = plain(exercise.get("sets_reps", ""))
+            detail = ["reps not given" if reps == "not given" else reps, plain(exercise.get("how_to", ""))]
+            detail = [d for d in detail if d]
+            if exercise.get("time"):
+                detail.append(f"at {plain(exercise['time'])}")
+            lines.append(f"- **{plain(exercise.get('name', ''))}** · " + " · ".join(detail))
+        if record and record.get("missing_information"):
+            lines += ["", "Not covered: " + "; ".join(plain(m) for m in record["missing_information"])]
         lines += ["", f"*Listed because of {reason}.*", ""]
     path = root / "workouts.md"
     path.write_text("\n".join(lines), encoding="utf-8")

@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>insta2info progress</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #101010; --surface: #191919; --line: #303030;
+    --text: #efefef; --muted: #9c9c9c;
+    --blue: #338ced; --orange: #e76624; --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--page); color: var(--text); font: 15px/1.45 system-ui, sans-serif; padding: 16px; }
+  main { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+  h1 { font-size: 20px; } h2 { font-size: 15px; margin-bottom: 10px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .pill { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; background: var(--surface); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .live .dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.75); } }
+  #stage { position: relative; height: min(60vh, 520px); min-height: 400px; padding: 0; overflow: hidden; touch-action: pan-y; cursor: grab; }
+  #stage canvas { display: block; }
+  .label { position: absolute; transform: translate(-50%, 0); text-align: center; pointer-events: none; white-space: nowrap; font-size: 12px; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+  .label b { display: block; font-size: 13px; }
+  #stagenote { position: absolute; left: 14px; top: 10px; right: 14px; pointer-events: none; }
+  #stages { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .card strong { display: block; font-size: 24px; font-weight: 600; }
+  .meter { height: 6px; border-radius: 3px; background: #123a66; margin: 8px 0; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: var(--blue); border-radius: 3px; transition: width 1s; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .planned { background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(16,16,16,.65) 3px 6px); }
+  #scroll { overflow-x: auto; }
+  #chart { display: flex; align-items: flex-end; gap: 14px; height: 200px; border-bottom: 1px solid var(--line); min-width: max-content; padding: 0 4px; }
+  .day { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; width: 54px; }
+  .bar { width: 24px; display: flex; flex-direction: column-reverse; gap: 2px; height: 0; transition: height .9s cubic-bezier(.2,.8,.2,1); border-radius: 4px 4px 0 0; overflow: hidden; outline-offset: 3px; }
+  .bar span { display: block; width: 100%; min-height: 2px; }
+  #days { display: flex; gap: 14px; min-width: max-content; padding: 4px 4px 0; }
+  #days div { width: 54px; text-align: center; font-size: 12px; color: var(--muted); }
+  #tip { position: fixed; display: none; background: #000; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; pointer-events: none; white-space: pre; z-index: 5; }
+  .two { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+  li { display: flex; gap: 10px; align-items: baseline; }
+  li .when { color: var(--muted); min-width: 118px; flex: none; font-variant-numeric: tabular-nums; }
+  li .mark { width: 1.2em; flex: none; text-align: center; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .topic { display: grid; grid-template-columns: 1fr 90px 32px; gap: 10px; align-items: center; font-size: 13px; }
+  .topic .meter { margin: 0; background: transparent; }
+  #enddate { font-size: 34px; font-weight: 600; line-height: 1.2; }
+  .choices { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 12px 0; font-size: 13px; }
+  select { background: #000; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-left: 6px; font: inherit; }
+  .ends { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 10px; }
+  .ends div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .ends div.sets { border-color: var(--warn); }
+  .ends b { display: block; font-size: 17px; }
+  code { background: #000; border-radius: 4px; padding: 1px 5px; font-size: 12px; overflow-wrap: anywhere; }
+  @media (max-width: 560px) {
+    #stage { height: 600px; }
+    #chart, #days { gap: 4px; }
+    .day, #days div { width: 36px; }
+    #days div { font-size: 10px; }
+    .label { font-size: 11px; }
+    .label b { font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>insta2info progress</h1><div class="muted small" id="updated"></div></div>
+    <div class="pill" id="state" role="status"><span class="dot"></span><span id="statetext"></span></div>
+  </header>
+  <section class="panel" id="end">
+    <h2>Estimated end date</h2>
+    <div id="enddate"></div>
+    <div class="muted small" id="endwhy"></div>
+    <div class="choices">
+      <label>Summaries you run per day <select id="rate"></select></label>
+      <label>Downloads per day <select id="cap"></select></label>
+    </div>
+    <div class="ends" id="ends"></div>
+    <div class="muted small" id="endnote"></div>
+  </section>
+  <section class="panel" id="stage" aria-label="Animated view of the steps. The same numbers are in the cards below.">
+    <div class="muted small" id="stagenote">Drag to turn. Moving dots show the step that is working now.</div>
+  </section>
+  <section id="stages" aria-label="Progress of each step"></section>
+  <section class="panel">
+    <h2>Download schedule</h2>
+    <div class="legend">
+      <span><i class="key" style="background:var(--orange)"></i>Exercise videos</span>
+      <span><i class="key" style="background:var(--blue)"></i>Other videos</span>
+      <span><i class="key planned" style="background-color:var(--muted)"></i>Striped: planned (estimate)</span>
+    </div>
+    <div id="scroll"><div id="chart"></div><div id="days"></div></div>
+    <details><summary>Show as a table</summary><table id="table"></table></details>
+  </section>
+  <div class="two">
+    <section class="panel"><h2>Timeline</h2><ul id="timeline"></ul></section>
+    <section class="panel"><h2>What needs you</h2><ul id="todo"></ul></section>
+  </div>
+  <section class="panel"><h2>Largest topics</h2><div class="muted small" id="topicsnote"></div><ul id="topics"></ul></section>
+</main>
+<div id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"
+  integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const day = (t) => new Date(t * 1000).toLocaleDateString([], { day: "numeric", month: "short" });
+const when = (t) => day(t) + ", " + clock(t);
+let data = null;
+
+const STATES = {
+  downloading: ["Downloading now", "--blue", true], processing: ["Making transcripts and pictures", "--blue", true],
+  waiting: ["Waiting for the daily limit", "--warn", true], stopped: ["Not running", "--bad", false],
+  finished: ["All downloads finished", "--good", false],
+};
+
+function stages(d) {
+  const c = d.counts, busy = (s) => d.state === s;
+  const videos = c.downloaded;
+  return [
+    { id: "list", name: "Saved list", done: c.total, of: c.total, note: "imported" },
+    { id: "download", name: "Download", done: c.downloaded, of: c.total - c.no_video, active: busy("downloading"),
+      note: `${c.waiting} waiting · ${c.failed} failed · ${c.no_video} without video` },
+    { id: "speech", name: "Transcripts", done: c.transcripts, of: videos, active: busy("processing"), note: "of downloaded videos" },
+    { id: "pictures", name: "Pictures", done: c.pictures, of: videos, active: busy("processing"), note: "of downloaded videos" },
+    { id: "summaries", name: "Summaries", done: c.summaries, of: videos, active: d.summarising, manual: true, note: "started by hand" },
+    { id: "topics", name: "Topics", done: d.topics.grouped, of: c.total, manual: true, note: `${d.topics.count} topics · rebuilt by hand` },
+  ].map((s) => ({ ...s, share: s.of ? Math.min(1, s.done / s.of) : 0 }));
+}
+const stateWord = (s) => s.active ? "● working" : s.share >= 1 ? "✓ done" : s.manual ? "◆ by hand" : "○ waiting";
+
+/* ---------- the 3D view ---------- */
+let scene3d = null;
+function build3d() {
+  if (!window.THREE) throw new Error("the 3D library did not load (it needs internet)");
+  const T = window.THREE, stage = $("stage");
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  stage.appendChild(renderer.domElement);
+  const scene = new T.Scene(), world = new T.Group(), camera = new T.PerspectiveCamera(38, 1, 0.1, 200);
+  scene.add(world, new T.HemisphereLight(0xffffff, 0x202030, 0.9));
+  const sun = new T.DirectionalLight(0xffffff, 0.8); sun.position.set(4, 10, 8); scene.add(sun);
+  const grid = new T.GridHelper(40, 40, 0x2a2a2a, 0x1f1f1f); scene.add(grid);
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wide = { list: [-10, 0], download: [-5.8, 0], speech: [-1.6, -3.6], pictures: [-0.4, 3], summaries: [4.4, 0], topics: [9, 0] };
+  const tall = { list: [0, -14], download: [0, -8], speech: [-3.9, -1.2], pictures: [3.9, -1.2], summaries: [0, 5.5], topics: [0, 11.5] };
+  const links = [["list", "download"], ["download", "speech"], ["download", "pictures"], ["speech", "summaries"], ["pictures", "summaries"], ["summaries", "topics"]];
+  const nodes = {}, paths = [];
+  const HEIGHT = 3.2;
+
+  for (const id of Object.keys(wide)) {
+    const g = new T.Group();
+    const shell = new T.Mesh(new T.CylinderGeometry(1, 1, HEIGHT, 40, 1, true),
+      new T.MeshStandardMaterial({ color: 0x8899aa, transparent: true, opacity: 0.14, side: T.DoubleSide, depthWrite: false }));
+    shell.position.y = HEIGHT / 2;
+    const fill = new T.Mesh(new T.CylinderGeometry(0.82, 0.82, HEIGHT, 40),
+      new T.MeshStandardMaterial({ color: 0x338ced, roughness: 0.35, emissive: 0x0b2a4f }));
+    const rim = new T.Mesh(new T.TorusGeometry(1.02, 0.045, 10, 60), new T.MeshBasicMaterial({ color: 0x666666 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = HEIGHT;
+    const halo = new T.Mesh(new T.RingGeometry(1.25, 1.4, 60), new T.MeshBasicMaterial({ color: 0x338ced, transparent: true, opacity: 0, side: T.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.02;
+    g.add(shell, fill, rim, halo); world.add(g);
+    const label = el("div", "label"); stage.appendChild(label);
+    nodes[id] = { g, fill, rim, halo, label, level: 0, target: 0, active: false };
+  }
+
+  function layout(narrow) {
+    // On a tall screen the steps run from the back to the front instead of left to right.
+    for (const [id, [x, z]] of Object.entries(narrow ? tall : wide)) nodes[id].g.position.set(x, 0, z);
+    for (const p of paths.splice(0)) { world.remove(p.tube, ...p.dots); p.tube.geometry.dispose(); }
+    for (const [a, b] of links) {
+      const from = nodes[a].g.position, to = nodes[b].g.position;
+      const mid = from.clone().add(to).multiplyScalar(0.5); mid.y = 3.4;
+      const curve = new T.QuadraticBezierCurve3(from.clone().setY(1.2), mid, to.clone().setY(1.2));
+      const tube = new T.Mesh(new T.TubeGeometry(curve, 50, 0.025, 6), new T.MeshBasicMaterial({ color: 0x4a4a4a }));
+      const dots = Array.from({ length: 7 }, () => new T.Mesh(new T.SphereGeometry(0.13, 12, 12), new T.MeshBasicMaterial({ color: 0x7ab8ff })));
+      world.add(tube, ...dots); paths.push({ a, b, curve, dots });
+    }
+  }
+
+  let narrow = null, turn = 0, drag = null;
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h); camera.aspect = w / h;
+    const now = w / h < 1.05;
+    if (now !== narrow) { narrow = now; layout(narrow); }
+    // Far enough back that the whole row fits, whatever the shape of the window.
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const distance = narrow ? Math.max(46, 7.5 / (half * camera.aspect)) : Math.max(20, 12.5 / (half * camera.aspect));
+    camera.position.set(0, distance * (narrow ? 0.86 : 0.5), distance * (narrow ? 0.52 : 0.87));
+    camera.lookAt(0, narrow ? 0 : 0.8, narrow ? 0.5 : 0); camera.updateProjectionMatrix();
+    if (still) draw(0);
+  }
+
+  const point = new T.Vector3();
+  function draw(time) {
+    world.rotation.y = turn + (still || drag !== null ? 0 : Math.sin(time * 0.00018) * (narrow ? 0.05 : 0.12));
+    for (const n of Object.values(nodes)) {
+      n.level += (n.target - n.level) * (still ? 1 : 0.06);
+      const h = Math.max(0.02, n.level);
+      n.fill.scale.y = h; n.fill.position.y = (HEIGHT * h) / 2;
+      n.halo.material.opacity = n.active ? (still ? 0.8 : 0.45 + 0.4 * Math.sin(time * 0.005)) : 0;
+      n.halo.scale.setScalar(n.active && !still ? 1 + 0.08 * Math.sin(time * 0.005) : 1);
+    }
+    for (const p of paths) {
+      const flowing = nodes[p.b].active;
+      p.dots.forEach((dot, i) => {
+        dot.visible = flowing;
+        if (flowing) dot.position.copy(p.curve.getPoint(((still ? 0 : time * 0.00028) + i / p.dots.length) % 1));
+      });
+    }
+    renderer.render(scene, camera);
+    for (const [id, n] of Object.entries(nodes)) {
+      // The rear station carries its name on top, clear of the one in front of it.
+      const above = !narrow && id === "speech";
+      point.copy(n.g.position).setY(above ? HEIGHT + 1.7 : -0.35).applyMatrix4(world.matrixWorld).project(camera);
+      n.label.style.left = ((point.x + 1) / 2) * stage.clientWidth + "px";
+      n.label.style.top = Math.min(stage.clientHeight - 36, ((1 - point.y) / 2) * stage.clientHeight) + "px";
+    }
+  }
+
+  stage.addEventListener("pointerdown", (e) => { drag = e.clientX; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", (e) => { if (drag === null) return; turn += (e.clientX - drag) * 0.008; drag = e.clientX; if (still) draw(0); });
+  for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, () => { drag = null; });
+  addEventListener("resize", resize);
+
+  let last = 0;
+  const loop = (time) => { requestAnimationFrame(loop); if (time - last > 32) { last = time; draw(time); } };
+  resize();
+  if (!still) requestAnimationFrame(loop);
+
+  return (list) => {
+    for (const s of list) {
+      const n = nodes[s.id];
+      n.target = s.share; n.active = !!s.active;
+      n.rim.material.color.set(s.active ? 0x338ced : s.share >= 1 ? 0x0aac23 : s.manual ? 0xfbb315 : 0x666666);
+      n.label.replaceChildren(el("b", "", s.name), el("span", "", `${s.done} / ${s.of} · ${stateWord(s)}`));
+    }
+    if (still) draw(0);
+  };
+}
+
+/* ---------- the rest of the page ---------- */
+function cards(list) {
+  const box = $("stages");
+  if (!box.children.length) for (const s of list) {
+    const card = el("div", "card"); card.id = "card-" + s.id;
+    const meter = el("div", "meter"); meter.appendChild(el("i"));
+    card.append(el("div", "name"), el("strong"), meter, el("div", "muted small"));
+    box.appendChild(card);
+  }
+  for (const s of list) {
+    const [name, big, meter, note] = $("card-" + s.id).children;
+    name.textContent = `${s.name} · ${stateWord(s)}`;
+    big.textContent = `${s.done} / ${s.of}`;
+    meter.firstChild.style.width = s.share * 100 + "%";
+    note.textContent = s.note;
+  }
+}
+
+function schedule(d) {
+  const days = new Map();
+  const add = (list, planned) => { for (const [t, exercise] of list) {
+    const key = new Date(t * 1000).toDateString();
+    const row = days.get(key) || { t, done: [0, 0], planned: [0, 0] };
+    row[planned ? "planned" : "done"][exercise ? 0 : 1] += 1; days.set(key, row);
+  } };
+  add(d.history, false); add(d.plan, true);
+  const rows = [...days.values()].sort((a, b) => a.t - b.t);
+  const total = (r) => r.done[0] + r.done[1] + r.planned[0] + r.planned[1];
+  const top = Math.max(d.cap, ...rows.map(total));
+  const chart = $("chart"), labels = $("days"), table = $("table"), bars = [];
+  chart.replaceChildren(); labels.replaceChildren(); table.replaceChildren();
+  const head = el("tr");
+  for (const t of ["Day", "Exercise, done", "Other, done", "Exercise, planned", "Other, planned"]) head.appendChild(el("th", "", t));
+  table.appendChild(head);
+  for (const r of rows) {
+    const col = el("div", "day"), bar = el("div", "bar"), n = total(r);
+    const text = `${day(r.t)}\nDone: ${r.done[0]} exercise, ${r.done[1]} other\nPlanned: ${r.planned[0]} exercise, ${r.planned[1]} other`;
+    bar.tabIndex = 0; bar.setAttribute("role", "img"); bar.setAttribute("aria-label", text.replace(/\n/g, ". "));
+    [[r.done[0], "--orange", ""], [r.done[1], "--blue", ""], [r.planned[0], "--orange", "planned"], [r.planned[1], "--blue", "planned"]].forEach(([count, color, cls]) => {
+      if (!count) return;
+      const part = el("span", cls); part.style.backgroundColor = `var(${color})`; part.style.flex = `${count} 0 0`; bar.appendChild(part);
+    });
+    const show = (e) => { const tip = $("tip"), box = bar.getBoundingClientRect(); tip.textContent = text; tip.style.display = "block";
+      tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX || box.right) + 12 + "px"; tip.style.top = (e.clientY || box.top) - 20 + "px"; };
+    const hide = () => { $("tip").style.display = "none"; };
+    col.addEventListener("pointermove", show); col.addEventListener("pointerleave", hide); bar.addEventListener("focus", show); bar.addEventListener("blur", hide);
+    col.append(el("div", "small", n), bar); chart.appendChild(col); labels.appendChild(el("div", "", day(r.t)));
+    bars.push([bar, (n / top) * 170]);
+    const tr = el("tr"); for (const v of [day(r.t), r.done[0], r.done[1], r.planned[0], r.planned[1]]) tr.appendChild(el("td", "", v)); table.appendChild(tr);
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => { for (const [bar, h] of bars) bar.style.height = h + "px"; }));
+}
+
+function lists(d) {
+  const item = (box, first, text, cls) => { const li = el("li"); li.append(el("span", cls, first), el("span", "", text)); box.appendChild(li); };
+  const line = $("timeline"); line.replaceChildren();
+  for (const m of d.milestones) item(line, (m.done ? "✓ " : "") + when(m.at), m.text, "when");
+  const todo = $("todo"); todo.replaceChildren();
+  for (const t of d.todo) item(todo, "→", t, "mark");
+  const topics = $("topics"); topics.replaceChildren();
+  $("topicsnote").textContent = d.topics.built ? `Built ${when(d.topics.built)}. Names are made by the computer.` : "Not built yet: run ./insta2info topics";
+  const most = Math.max(1, ...d.topics.top.map((t) => t[1]));
+  for (const [name, n] of d.topics.top) {
+    const li = el("li", "topic"), meter = el("div", "meter"), fill = el("i");
+    fill.style.width = (n / most) * 100 + "%"; meter.appendChild(fill);
+    li.append(el("span", "", name), meter, el("span", "muted", n)); topics.appendChild(li);
+  }
+}
+
+/* ---------- the end date ---------- */
+const choice = { rate: null, cap: null };
+function options(select, values, selected, mark) {
+  select.replaceChildren(...values.map((v) => { const o = el("option", "", v + (v === mark ? " (your plan)" : "")); o.value = v; return o; }));
+  select.value = selected;
+}
+function ending() {
+  const d = data, caps = Object.keys(d.forecast).map(Number);
+  if (!caps.includes(choice.cap)) choice.cap = d.cap;
+  if (choice.rate === null) choice.rate = d.target;
+  const f = d.forecast[choice.cap], rates = Object.keys(f.summaries).map(Number);
+  options($("rate"), rates, choice.rate, d.target); options($("cap"), caps, choice.cap, d.cap);
+  const parts = [
+    ["Downloads", f.download, `limit of ${choice.cap} in any 24 hours`],
+    ["Transcripts and pictures", f.processing, `about ${Math.round(d.processing_seconds / 60)} min per video on this computer`],
+    ["Summaries", f.summaries[choice.rate], `if you run ${choice.rate} a day, starting now`],
+  ];
+  const end = Math.max(...parts.map((p) => p[1] || 0));
+  $("enddate").textContent = end ? when(end) : "Finished";
+  // Each step waits for the one before, so the holder is the last step that adds real time of its own.
+  // Under a day behind processing is only the wait for the next daily summary batch.
+  const holder = f.summaries[choice.rate] - (f.processing || 0) > 86400 ? 2 : (f.processing || 0) - (f.download || 0) > 4 * 3600 ? 1 : 0;
+  const holds = ["the daily download limit", "how fast this computer processes videos", "your summary pace"][holder];
+  $("endwhy").textContent = end ? `Everything finished, if all goes to plan. The date is set by ${holds} (outlined below).` : "";
+  $("ends").replaceChildren(...parts.map((p, i) => {
+    const box = el("div", i === holder && end ? "sets" : "");
+    box.append(el("span", "muted small", p[0]), el("b", "", p[1] ? when(p[1]) : "done"), el("span", "muted small", p[2]));
+    return box;
+  }));
+  $("endnote").textContent = (choice.cap !== d.cap ? `What-if only: the running limit is still ${d.cap}. ` : "") +
+    (choice.cap > d.cap ? "A higher limit raises the risk of Instagram blocking downloads. " : "") +
+    "No extra payment is planned. The summary quota is not known: check /usage in agy after one video. Each day without summaries moves that date later.";
+}
+for (const id of ["rate", "cap"]) $(id).addEventListener("change", (e) => { choice[id] = Number(e.target.value); ending(); });
+
+function header() {
+  const age = Date.now() / 1000 - data.at, old = age > 120;
+  const [text, color, live] = STATES[data.state];
+  $("statetext").textContent = old ? `${text} (as of ${clock(data.at)})` : text;
+  $("state").classList.toggle("live", live && !old);
+  $("state").querySelector(".dot").style.background = `var(${color})`;
+  $("updated").textContent = `Numbers from ${when(data.at)}. ` + (old ? "For live updates run ./insta2info dashboard --watch" : "Updating live.");
+}
+
+function update(next) {
+  if (data && next.at <= data.at) return;
+  data = next;
+  const list = stages(data);
+  header(); ending(); cards(list); schedule(data); lists(data); if (scene3d) scene3d(list);
+}
+window.insta2info = update;
+
+try { scene3d = build3d(); } catch (error) { $("stagenote").textContent = "3D view unavailable: " + error.message + ". The numbers below still work."; }
+update(__DATA__);
+// A page opened from disk may load a neighbouring script, which is how fresh numbers arrive.
+setInterval(() => {
+  const s = document.createElement("script");
+  s.src = "dashboard-data.js?" + Date.now();
+  s.onload = s.onerror = () => { s.remove(); header(); };
+  document.body.appendChild(s);
+}, 15000);
+</script>
+</body>
+</html>

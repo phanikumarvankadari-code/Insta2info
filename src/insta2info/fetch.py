@@ -76,6 +76,27 @@ def pending(conn: sqlite3.Connection) -> int:
     ).fetchone()[0]
 
 
+def seconds_until_slot(conn: sqlite3.Connection, daily_cap: int) -> float:
+    """How long until one more request fits within `daily_cap` in any 24 hours. 0 if one fits now."""
+    now = time.time()
+    rows = conn.execute("SELECT attempted_at FROM videos WHERE attempted_at > ? ORDER BY 1", (now - 86400,)).fetchall()
+    return rows[-daily_cap][0] + 86400 - now if len(rows) >= daily_cap else 0.0
+
+
+def queue(conn: sqlite3.Connection, *, trial: bool = False) -> list[sqlite3.Row]:
+    """Items still to download, in the order they will be tried."""
+    rows = conn.execute(
+        f"""SELECT id, url, type, caption, hashtags, fetch_attempts FROM videos
+            WHERE fetch_status IN ('pending', 'error') AND fetch_attempts < ? {'AND trial = 1' if trial else ''}
+            ORDER BY fetch_attempts, saved_at DESC""",
+        (MAX_ATTEMPTS,),
+    ).fetchall()
+    from .workouts import why  # imported here because workouts itself imports this module
+
+    # The owner wants exercise videos first. Otherwise the order stays: untried first, then newest.
+    return sorted(rows, key=lambda r: (r["fetch_attempts"], not why(r["caption"], r["hashtags"], "", None)))
+
+
 def fetch(
     conn: sqlite3.Connection,
     root: Path,
@@ -93,12 +114,7 @@ def fetch(
     media = root / "media"
     media.mkdir(parents=True, exist_ok=True)
     downloader = downloader or find_downloader()
-    rows = conn.execute(
-        f"""SELECT id, url, type FROM videos
-            WHERE fetch_status IN ('pending', 'error') AND fetch_attempts < ? {'AND trial = 1' if trial else ''}
-            ORDER BY fetch_attempts, saved_at DESC""",
-        (MAX_ATTEMPTS,),
-    ).fetchall()
+    rows = queue(conn, trial=trial)
 
     counts: dict[str, int] = {}
     streak = {"blocked": 0, "error": 0}

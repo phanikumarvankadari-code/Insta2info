@@ -1,5 +1,10 @@
 faster-whisper==1.2.1
 numpy
+# Topics: a local multilingual model and the grouping itself.
+onnxruntime
+tokenizers
+huggingface_hub
+scikit-learn
 # Instagram changes often: upgrade this when downloads start failing.
 yt-dlp>=2026.11.23
 pytest

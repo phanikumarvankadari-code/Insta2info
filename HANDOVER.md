@@ -17,6 +17,10 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | Summaries | `agy` (Antigravity CLI, Google AI Pro account). No Gemini API key |
 | Viewing | Markdown note files, command-line search |
 | Videos | Keep them. Exercise videos must stay watchable (added 2026-11-30): `./insta2info workouts` |
+| Download order | Exercise items first (2026-12-01) |
+| Summary target | 50 per calendar day (2026-12-01), started by the owner: `./insta2info summarize` |
+| Scheduling | `./insta2info schedule on` (user crontab). Summaries are not scheduled: the owner starts them |
+| Pace | One video is processed between looks at the queue; waits end when the next slot opens (2026-12-01). The 100 a day limit is unchanged |
 
 ## Rules about agy
 - **Never run `agy` from Claude Code or another coding agent, and no "agy bridge" add-on.** The
@@ -32,9 +36,9 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | 1 List | Done: 629 items (570 reels, 59 posts) from `internetExtract/extract.json` |
 | 2 Download | 67 done, 2 no video, 6 failed (so far posts, probably photo slideshows), 554 waiting |
 | 3, 4 Transcripts, pictures | 62 and 62 done |
-| 5 Summaries | Code built and tested with a stand-in. **Never run with the real `agy`.** 0 made |
-| 6 Topics | Not built |
-| 7 Use | Keyword search built. Topic notes and action plans not built |
+| 5 Summaries | Code built and tested with a stand-in. **Never run with the real `agy`.** 10 workout candidates summarised by Claude on 2026-12-01 (labelled in the database) |
+| 6 Topics | Built: `./insta2info topics` (local `multilingual-e5-small`, k-means). 25 topics from 610 items on 2026-12-01 |
+| 7 Use | Keyword search, a page per topic, and a progress page (`./insta2info dashboard --serve`). Written topic notes and action plans not built |
 
 4 hand-written sample summaries (by Claude) are in `data/summaries.md`. Counts move while a run is
 working; `./insta2info status` is the truth.
@@ -85,7 +89,8 @@ For summaries, install Google's `agy`, sign in, and set the data-use preference.
 4. Owner runs `./insta2info summarize --limit 1`, then check the record against the video, quota use
    (`/usage` in `agy`), and whether pictures were read. Adjust `agy` options if rejected.
 5. Make summaries searchable.
-6. Build topics (local multilingual embeddings), topic notes and action plans.
+6. Topics: rerun as transcripts and summaries arrive; some names and mixed groups are weak. Subtopics,
+   written topic notes and action plans are not built.
 7. Treat "No video formats found" as "no video", so it is not retried.
 8. Git: pushed to the GitHub repository above (`main`). The owner was advised to make it private. A
    second, self-hosted remote was set up on the old machine, but its SSH port could not be reached, so

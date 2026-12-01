@@ -37,6 +37,11 @@ CREATE TABLE IF NOT EXISTS summaries (
     model TEXT NOT NULL DEFAULT '',
     created_at REAL NOT NULL
 );
+-- Numbers describing a text, used to group items by subject.
+CREATE TABLE IF NOT EXISTS vectors (
+    key TEXT PRIMARY KEY,
+    vector BLOB NOT NULL
+);
 -- M* keeps Telugu and Devanagari vowel signs inside words.
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
     id UNINDEXED, caption, hashtags, owner, collections, transcript,
