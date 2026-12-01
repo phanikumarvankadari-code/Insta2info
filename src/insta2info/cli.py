@@ -1,4 +1,4 @@
-"""Command line: import, overview, search, select-trial, fetch, process, run, summarize, status, report."""
+"""Command line: import, overview, search, select-trial, fetch, process, run, summarize, status, report, workouts."""
 import argparse
 import collections
 import hashlib
@@ -13,6 +13,7 @@ from .report import write_report, write_summaries
 from .run import run, single_run
 from .search import search
 from .summarize import summarize
+from .workouts import write_workouts
 
 
 def select_trial(conn: sqlite3.Connection, size: int) -> int:
@@ -90,6 +91,7 @@ def main(argv: list[str] | None = None) -> None:
     work = commands.add_parser("process", help="transcripts and pictures for downloaded videos")
     everything = commands.add_parser("run", help="download and process everything; keeps going for days")
     everything.add_argument("--daily-cap", type=int, default=100)
+    commands.add_parser("workouts", help="list exercise videos and collect them in data/workouts/")
     brief = commands.add_parser("summarize", help="summaries with agy; run in your own terminal")
     brief.add_argument("--limit", type=int, default=10, help="videos in this run (default 10)")
     brief.add_argument("--model", default="", help="a name from `agy models`")
@@ -135,6 +137,9 @@ def dispatch(args, conn: sqlite3.Connection, root: Path, log) -> None:
             finally:
                 path, count = write_summaries(conn, root)
                 print(f"{count} summaries in {path}")
+    elif args.command == "workouts":
+        path, count, have = write_workouts(conn, root)
+        print(f"{count} exercise items ({have} with video) in {path}")
     elif args.command == "status":
         status(conn)
         print(f"Summaries: {conn.execute('SELECT COUNT(*) FROM summaries').fetchone()[0]}")

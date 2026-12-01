@@ -17,6 +17,7 @@ from insta2info.report import write_report, write_summaries  # noqa: E402
 from insta2info.run import run, single_run  # noqa: E402
 from insta2info.search import search  # noqa: E402
 from insta2info.summarize import summarize  # noqa: E402
+from insta2info.workouts import why, write_workouts  # noqa: E402
 
 
 def make_extract(tmp_path: Path, count: int = 5) -> Path:
@@ -270,3 +271,35 @@ def test_summarize_refuses_inside_a_coding_agent(library, monkeypatch):
     monkeypatch.setenv("CLAUDECODE", "1")
     with pytest.raises(SystemExit, match="own terminal"):
         summarize(conn, root, agy="true", log=str)
+
+
+def test_workout_words():
+    assert why("5 push-ups and squats", "", "", None)
+    assert why("", "homeworkout", "", None)
+    assert why("a good exercise", "", "", None)
+    assert not why("absolutely gymnastic startup", "ai", "a good exercise for founders", None)
+    assert why("", "", "", {"exercises": [{"name": "plank"}]})
+
+
+def test_workouts_page_keeps_videos(library):
+    conn, root, _ = library
+    conn.execute("UPDATE videos SET caption = 'leg workout' WHERE id IN ('ID0', 'ID1')")
+    conn.commit()
+    (root / "media").mkdir(parents=True)
+    (root / "media" / "ID0.mp4").write_bytes(b"video")
+    path, count, have = write_workouts(conn, root)
+    assert (count, have) == (2, 1)
+    assert write_workouts(conn, root)[1:] == (2, 1)
+    (copy,) = (root / "workouts").iterdir()
+    assert copy.read_bytes() == b"video" and f"(workouts/{copy.name})" in path.read_text(encoding="utf-8")
+    assert (root / "media" / "ID0.mp4").exists()
+
+
+def test_photo_posts_are_not_failures(library):
+    conn, root, tmp_path = library
+    conn.execute("UPDATE videos SET type = 'post' WHERE id = 'ID0'")
+    conn.execute("UPDATE videos SET fetch_status = 'done' WHERE id NOT IN ('ID0', 'ID1')")
+    conn.commit()
+    none = fake_downloader(tmp_path, "sys.exit('ERROR: No video formats found!')")
+    fetch(conn, root, delay=(0, 0), downloader=none, log=str)
+    assert (statuses(conn)["ID0"], statuses(conn)["ID1"]) == ("no_video", "error")

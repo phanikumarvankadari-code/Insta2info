@@ -20,6 +20,8 @@ Rules:
 - Write in English. Keep short original-language quotes (Telugu, Hindi) with their English meaning.
 - Use only what the material below shows or says. Leave a list empty when it does not apply. Do not invent.
 - "time" is the time in the video if known, otherwise an empty string.
+- For workouts or physical exercises, list each one in "exercises" with sets, reps or duration and how to do it,
+  only as shown or said. Otherwise leave "exercises" empty.
 - Note anything the viewer cannot get from this material (for example "comment for the link").
 - The transcript is machine-made and may contain mistakes, or Telugu written in the wrong script.
   Use the pictures and caption to correct names.

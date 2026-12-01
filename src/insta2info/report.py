@@ -5,6 +5,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from .fetch import media_file
+
 
 def _block(text: str) -> list[str]:
     """Show text from strangers literally, so that links or markup in it stay inactive."""
@@ -49,7 +51,7 @@ def write_report(conn: sqlite3.Connection, root: Path) -> tuple[Path, int]:
     return path, len(rows)
 
 
-def _plain(value) -> str:
+def plain(value) -> str:
     """One line of model output, with anything that could act as markup or a link removed."""
     return re.sub(r"[<>\[\]`]", "", " ".join(str(value).split())).replace("://", ":\u200b//")
 
@@ -63,12 +65,13 @@ def write_summaries(conn: sqlite3.Connection, root: Path) -> tuple[Path, int]:
     for row in rows:
         record = json.loads(row["record"])
         lines += [
-            f"## {_plain(record.get('takeaway', ''))}",
+            f"## {plain(record.get('takeaway', ''))}",
             "",
             f"<{row['url']}> by @{re.sub(r'[^\w.]', '', row['owner'])}, saved {(row['saved_at'] or '')[:10]}",
             "",
-            f"**Type:** {_plain(record.get('content_type', ''))} · "
-            f"**Topics:** {_plain(', '.join(record.get('topics') or []))}",
+            *([f"[Watch the video](media/{video.name})", ""] if (video := media_file(root, row["id"])) else []),
+            f"**Type:** {plain(record.get('content_type', ''))} · "
+            f"**Topics:** {plain(', '.join(record.get('topics') or []))}",
             "",
         ]
         sections = (
@@ -79,13 +82,14 @@ def write_summaries(conn: sqlite3.Connection, root: Path) -> tuple[Path, int]:
             ) + f" ({c.get('source', '')} {c.get('time', '')})"),
             ("Steps", "steps", lambda s: f"{s.get('text', '')} ({s.get('source', '')} {s.get('time', '')})"),
             ("Items", "list_items", lambda i: f"{i.get('name', '')}: {i.get('note', '')}"),
+            ("Exercises", "exercises", lambda x: f"{x.get('name', '')}: {x.get('sets_reps', '')} {x.get('how_to', '')}"),
             ("You could", "suggested_actions", str),
             ("Quotes", "original_quotes", lambda q: f"{q.get('quote', '')} = {q.get('english', '')}"),
             ("Missing", "missing_information", str),
         )  # fmt: skip
         for title, key, show in sections:
             if record.get(key):
-                lines += [f"**{title}**", ""] + [f"- {_plain(show(item))}" for item in record[key]] + [""]
+                lines += [f"**{title}**", ""] + [f"- {plain(show(item))}" for item in record[key]] + [""]
     path = root / "summaries_agy.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     return path, len(rows)

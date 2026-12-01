@@ -94,7 +94,7 @@ def fetch(
     media.mkdir(parents=True, exist_ok=True)
     downloader = downloader or find_downloader()
     rows = conn.execute(
-        f"""SELECT id, url FROM videos
+        f"""SELECT id, url, type FROM videos
             WHERE fetch_status IN ('pending', 'error') AND fetch_attempts < ? {'AND trial = 1' if trial else ''}
             ORDER BY fetch_attempts, saved_at DESC""",
         (MAX_ATTEMPTS,),
@@ -124,6 +124,9 @@ def fetch(
             else:
                 status = "error" if ok else classify(message)
                 message = message or "no video file produced"
+                # Photo slideshows give this message. For reels it would point to a downloader fault.
+                if row["type"] == "post" and "no video formats found" in message.lower():
+                    status = "no_video"
             conn.execute("UPDATE videos SET attempted_at = ? WHERE id = ?", (time.time(), video_id))
 
         # A block says nothing about the item itself, so it does not use up an attempt.

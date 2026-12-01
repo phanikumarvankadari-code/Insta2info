@@ -16,6 +16,7 @@ Run from this folder. Everything is stored under `data/`, and every step can be 
 | `./insta2info process --trial` | Transcripts (local Whisper) and pictures |
 | `./insta2info run` | Download and process everything, waiting at the daily cap; takes days |
 | `./insta2info summarize --limit 1` | Summaries with `agy`, written to `data/summaries_agy.md`. Your own terminal only |
+| `./insta2info workouts` | Write `data/workouts.md` and collect exercise videos in `data/workouts/` |
 | `./insta2info status` | Progress of each step |
 | `./insta2info report` | Write `data/results.md` with pictures, captions and transcripts |
 

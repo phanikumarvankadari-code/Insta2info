@@ -4,7 +4,7 @@
   "required": [
     "takeaway", "content_type", "creator_intent", "topics", "languages", "claims", "steps",
     "list_items", "suggested_actions", "original_quotes", "missing_information",
-    "screen_text_seen", "frames_viewed", "transcript_quality"
+    "screen_text_seen", "frames_viewed", "transcript_quality", "exercises"
   ],
   "properties": {
     "takeaway": { "type": "string" },
@@ -69,6 +69,20 @@
           "quote": { "type": "string" },
           "english": { "type": "string" },
           "source": { "type": "string", "enum": ["speech", "screen", "caption"] }
+        }
+      }
+    },
+    "exercises": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sets_reps", "how_to", "time"],
+        "properties": {
+          "name": { "type": "string" },
+          "sets_reps": { "type": "string" },
+          "how_to": { "type": "string" },
+          "time": { "type": "string" }
         }
       }
     },

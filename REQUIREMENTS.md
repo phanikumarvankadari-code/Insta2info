@@ -12,6 +12,7 @@ caption and other metadata. Capture what the creator is trying to convey:
 - chapters or sections
 - tasks and plans of action
 - information and facts
+- workouts and exercises: list them, and **keep the video** so it can be watched while training
 - the reasons behind them and the examples that support them
 
 **Use the results to:**

@@ -16,6 +16,7 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | Transcripts, pictures | Local Whisper (`large-v3-turbo`) and `ffmpeg` |
 | Summaries | `agy` (Antigravity CLI, Google AI Pro account). No Gemini API key |
 | Viewing | Markdown note files, command-line search |
+| Videos | Keep them. Exercise videos must stay watchable (added 2026-11-30): `./insta2info workouts` |
 
 ## Rules about agy
 - **Never run `agy` from Claude Code or another coding agent, and no "agy bridge" add-on.** The
@@ -42,9 +43,10 @@ working; `./insta2info status` is the truth.
 - The export covers only 2025-11-29 to 2026-11-28. The owner expects thousands of saves, so an
   **all-time export** is needed; importing it adds new items without redoing old ones.
 - `yt-dlp` 2026.03.17 failed on every link; 2026.11.23 works without login. Keep it up to date.
-- **Telugu problem:** reel `DfzYMATSehF` (Telugu speech) came out in Devanagari script, garbled and
-  labelled Tamil. Cause not confirmed; `multilingual=True` per-segment language detection is suspected.
-  Hindi reads well. Not yet fixed or tested with other settings.
+- **Telugu: parked by the owner (2026-11-30).** Telugu speech comes out in Tamil, Devanagari or Latin
+  script. Tested `large-v3-turbo` on 3 reels: forcing `language="te"` gave Telugu script but badly garbled
+  and repetitive text; one-language auto detection was readable on 1 (romanised) and still wrong-script on
+  others. Neither adopted; settings unchanged. Pictures and captions can help the summaries.
 - On-screen text matters: some reels carry most content in pictures. About 189 captions say "comment X"
   to get a link, so that information is not in the video.
 - `faster-whisper` 1.2.1 fails with PyAV 19, so the code decodes audio with `ffmpeg`.
@@ -79,7 +81,7 @@ For summaries, install Google's `agy`, sign in, and set the data-use preference.
 2. If there is a capable NVIDIA GPU: Whisper is fixed to `device="cpu", compute_type="int8"` in
    `src/insta2info/process.py`. Make it use the GPU (needs CUDA libraries) and compare speed. Ask the
    owner whether to reconsider a local vision model for summaries.
-3. Fix Telugu transcripts: test settings or models on `DfzYMATSehF`, then redo affected videos.
+3. Telugu transcripts: parked. Revisit only if asked (another model or service).
 4. Owner runs `./insta2info summarize --limit 1`, then check the record against the video, quota use
    (`/usage` in `agy`), and whether pictures were read. Adjust `agy` options if rejected.
 5. Make summaries searchable.
