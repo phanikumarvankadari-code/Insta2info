@@ -3,6 +3,9 @@
 Turns saved Instagram videos into searchable information. Current state, decisions and how to move to
 another machine: `HANDOVER.md`. Goal and background research: `REQUIREMENTS.md`.
 
+## Process
+![Process diagram](docs/process.svg)
+
 ## Commands
 Run from this folder. Everything is stored under `data/`, and every step can be stopped and rerun.
 

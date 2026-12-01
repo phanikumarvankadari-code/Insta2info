@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="980" viewBox="0 0 1000 980" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#455a64"/></marker></defs>
+<rect width="1000" height="980" fill="#ffffff"/>
+<text x="500" y="38" font-size="22" font-weight="bold" fill="#1a1a1a" text-anchor="middle">insta2info: from saved videos to usable information</text>
+<rect x="150" y="65" width="380" height="62" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="340.0" y="92.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Instagram data export</text>
+<text x="340.0" y="111.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">saved links and captions</text>
+<path d="M340 127 V157" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="150" y="160" width="380" height="76" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="340.0" y="185.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">1. Import</text>
+<text x="340.0" y="204.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">./insta2info import</text>
+<text x="340.0" y="223.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">list kept in data/insta2info.db</text>
+<path d="M340 236 V292" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="120" y="262" width="440" height="288" rx="14" fill="none" stroke="#1565c0" stroke-width="2" stroke-dasharray="3 4"/>
+<text x="136" y="284" font-size="13" font-weight="bold" fill="#1565c0" text-anchor="start">./insta2info run</text>
+<rect x="150" y="295" width="380" height="76" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="340.0" y="320.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">2. Download</text>
+<text x="340.0" y="339.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">yt-dlp without login</text>
+<text x="340.0" y="358.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">at most 100 requests a day</text>
+<path d="M340 371 V395 H245 V427" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<path d="M340 371 V395 H435 V427" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="150" y="430" width="180" height="90" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="240.0" y="462.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">3. Transcript</text>
+<text x="240.0" y="481.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">local Whisper</text>
+<text x="240.0" y="500.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">large-v3-turbo</text>
+<rect x="350" y="430" width="180" height="90" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="440.0" y="462.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">4. Pictures</text>
+<text x="440.0" y="481.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">ffmpeg</text>
+<text x="440.0" y="500.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">up to 10 frames</text>
+<path d="M245 520 V575 H340 V607" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<path d="M435 520 V575 H340 V607" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="150" y="610" width="380" height="94" rx="10" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+<text x="340.0" y="635.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">5. Summaries</text>
+<text x="340.0" y="654.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">agy: pictures, transcript, caption</text>
+<text x="340.0" y="673.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">./insta2info summarize</text>
+<text x="340.0" y="692.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">run by the owner in their own terminal</text>
+<path d="M340 704 V742" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)" stroke-dasharray="6 5"/>
+<rect x="150" y="745" width="380" height="62" rx="10" fill="#f2f2f2" stroke="#757575" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="340.0" y="772.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">6. Topics</text>
+<text x="340.0" y="791.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">group related videos</text>
+<path d="M340 807 V845" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)" stroke-dasharray="6 5"/>
+<rect x="150" y="848" width="380" height="62" rx="10" fill="#f2f2f2" stroke="#757575" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="340.0" y="875.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">7. Topic notes and action plans</text>
+<text x="340.0" y="894.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">knowledge to act on</text>
+<text x="795" y="150" font-size="17" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Outputs</text>
+<rect x="640" y="165" width="310" height="76" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="795.0" y="190.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Keyword search</text>
+<text x="795.0" y="209.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">./insta2info search</text>
+<text x="795.0" y="228.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">captions, transcripts and more</text>
+<path d="M530 198 H637" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="640" y="400" width="310" height="76" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="795.0" y="425.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Report</text>
+<text x="795.0" y="444.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">./insta2info report</text>
+<text x="795.0" y="463.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">data/results.md</text>
+<rect x="640" y="500" width="310" height="76" rx="10" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="795.0" y="525.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Workouts</text>
+<text x="795.0" y="544.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">./insta2info workouts</text>
+<text x="795.0" y="563.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">data/workouts.md and videos</text>
+<path d="M560 438 H637" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<path d="M560 538 H637" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="640" y="619" width="310" height="76" rx="10" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+<text x="795.0" y="644.0" font-size="16" font-weight="bold" fill="#1a1a1a" text-anchor="middle">Summary notes</text>
+<text x="795.0" y="663.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">data/summaries_agy.md</text>
+<text x="795.0" y="682.0" font-size="13" font-weight="normal" fill="#333333" text-anchor="middle">written by summarize</text>
+<path d="M530 657 H637" fill="none" stroke="#455a64" stroke-width="2" marker-end="url(#head)"/>
+<rect x="150" y="938" width="26" height="18" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+<text x="186" y="952" font-size="13" font-weight="normal" fill="#1a1a1a" text-anchor="start">Built</text>
+<rect x="290" y="938" width="26" height="18" rx="4" fill="#fff4e0" stroke="#b26a00" stroke-width="2"/>
+<text x="326" y="952" font-size="13" font-weight="normal" fill="#1a1a1a" text-anchor="start">Built, not yet run with real agy</text>
+<rect x="600" y="938" width="26" height="18" rx="4" fill="#f2f2f2" stroke="#757575" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="636" y="952" font-size="13" font-weight="normal" fill="#1a1a1a" text-anchor="start">Not built</text>
+</svg>
