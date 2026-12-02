@@ -103,7 +103,7 @@ def fetch(
     *,
     trial: bool = False,
     limit: int = 0,
-    daily_cap: int = 100,
+    daily_cap: int = 150,
     delay: tuple[float, float] = (20, 45),
     downloader: str | None = None,
     log=print,

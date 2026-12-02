@@ -12,7 +12,7 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | Topic | Decision |
 |---|---|
 | Cost | Free is preferred; waiting is fine. No paid service without asking |
-| Download | `yt-dlp` **without login**, 100 requests a day. Apify was planned but not needed so far |
+| Download | `yt-dlp` **without login**, 150 requests a day. Apify was planned but not needed so far |
 | Transcripts, pictures | Local Whisper (`large-v3-turbo`) and `ffmpeg` |
 | Summaries | `agy` (Antigravity CLI, Google AI Pro account). No Gemini API key |
 | Viewing | Markdown note files, command-line search |
@@ -20,7 +20,7 @@ reasons and examples, steps, lists, missing information, and where each point ca
 | Download order | Exercise items first (2026-12-01) |
 | Summary target | 50 per calendar day (2026-12-01), started by the owner: `./insta2info summarize` |
 | Scheduling | `./insta2info schedule on` (user crontab). Summaries are not scheduled: the owner starts them |
-| Pace | One video is processed between looks at the queue; waits end when the next slot opens (2026-12-01). The 100 a day limit is unchanged |
+| Pace | One video is processed between looks at the queue; waits end when the next slot opens (2026-12-01). The limit was raised from 100 to 150 a day on 2026-12-02 |
 
 ## Rules about agy
 - **Never run `agy` from Claude Code or another coding agent, and no "agy bridge" add-on.** The

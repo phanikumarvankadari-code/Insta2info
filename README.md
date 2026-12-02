@@ -15,7 +15,7 @@ Run from this folder. Everything is stored under `data/`, and every step can be 
 | `./insta2info overview` | Counts, top hashtags and creators |
 | `./insta2info search claude agents` | Find saved items by words in captions and transcripts |
 | `./insta2info select-trial --size 50` | Mark a varied sample |
-| `./insta2info fetch --trial` | Download without login, slowly (100 requests a day at most) |
+| `./insta2info fetch --trial` | Download without login, slowly (150 requests a day at most) |
 | `./insta2info process --trial` | Transcripts (local Whisper) and pictures |
 | `./insta2info run` | Download and process everything, waiting at the daily cap; takes days. Exercise videos are downloaded first |
 | `./insta2info summarize` | Make what is left of today's 50 summaries; `--limit 1` to try one first. Same output as below |

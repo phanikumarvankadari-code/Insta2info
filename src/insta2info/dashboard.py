@@ -20,7 +20,7 @@ from .summarize import DAILY_TARGET, done_today
 from .workouts import why
 
 TEMPLATE = Path(__file__).with_name("dashboard.html")
-DAILY_CAP = 100
+DAILY_CAP = 150
 DAILY_HOUR = 3  # when cron rebuilds the pages
 DOWNLOAD_SECONDS = 45  # one download with the pause before it
 DEFAULT_PROCESSING = 240  # seconds per video, until there is something to measure
