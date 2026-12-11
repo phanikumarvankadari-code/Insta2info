@@ -38,7 +38,7 @@ def done_today(conn: sqlite3.Connection, now: float | None = None) -> int:
     today = time.localtime(now)
     midnight = time.mktime((today.tm_year, today.tm_mon, today.tm_mday, 0, 0, 0, 0, 0, -1))
     return conn.execute(
-        "SELECT COUNT(*) FROM summaries WHERE created_at >= ? AND model != ?", (midnight, BY_CLAUDE)
+        "SELECT COUNT(*) FROM summaries WHERE created_at >= ? AND model NOT LIKE 'Claude%'", (midnight,)
     ).fetchone()[0]
 
 

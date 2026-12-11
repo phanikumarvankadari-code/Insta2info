@@ -1,6 +1,7 @@
 """Scheduled jobs, through the owner's crontab: keep the run and dashboard alive, rebuild pages daily.
 
-Summaries are deliberately not scheduled: the owner starts `summarize` in their own terminal.
+Summaries with `agy` are deliberately not scheduled: the owner starts `summarize` in their own terminal.
+The detailed Claude summaries (`claude-batch`) are an opt-in job: `schedule batch-on` / `batch-off`.
 """
 import shlex
 import sqlite3
@@ -15,10 +16,15 @@ from .fetch import pending
 BEGIN, END = "# insta2info schedule: begin", "# insta2info schedule: end"
 
 
-def jobs(project: Path) -> list[str]:
+BATCH_EVERY = 15  # minutes between batches
+BATCH_COUNT = 10
+
+
+def jobs(project: Path, batch: bool = False) -> list[str]:
     here = f"cd {shlex.quote(str(project))} &&"
     log = ">> data/logs/schedule.log 2>&1"
-    return [
+    extra = [f"*/{BATCH_EVERY} * * * * {here} ./insta2info claude-batch --count {BATCH_COUNT} --loop >> data/logs/claude_batch.log 2>&1"]
+    return [*(extra if batch else []),
         f"*/15 * * * * {here} ./insta2info ensure {log}",
         f"@reboot sleep 60 && {here} ./insta2info ensure {log}",
         f"0 {DAILY_HOUR} * * * {here} nice -n 10 ./insta2info daily {log}",
@@ -48,10 +54,18 @@ def read_table(crontab: str = "crontab") -> str:
     raise SystemExit(f"Cannot read the crontab: {result.stderr.strip()}")
 
 
-def install(root: Path, on: bool, *, crontab: str = "crontab", project: Path = db.PROJECT) -> None:
+def install(root: Path, on: bool, *, crontab: str = "crontab", project: Path = db.PROJECT, batch: bool | None = None) -> None:
+    """`batch` None keeps the current choice about the Claude summaries job."""
+    marker_batch = root / "claude_batch_on"
+    if batch is None:
+        batch = marker_batch.exists()
+    elif batch:
+        marker_batch.touch()
+    else:
+        marker_batch.unlink(missing_ok=True)
     lines = without_ours(read_table(crontab))
     if on:
-        lines += [BEGIN, *jobs(project), END]
+        lines += [BEGIN, *jobs(project, batch), END]
     subprocess.run([crontab, "-"], input="".join(f"{line}\n" for line in lines), text=True, check=True)
     marker = root / "schedule_on"
     if on:

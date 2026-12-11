@@ -489,3 +489,79 @@ def test_daily_summary_count(library):
             [("ID0", "", now), ("ID1", "some-model", now), ("ID2", BY_CLAUDE, now), ("ID3", "", now - 2 * 86400)],
         )
     assert done_today(conn, now) == 2
+
+
+def batch_record(frames: list[str], **changes) -> dict:
+    record = {
+        "takeaway": "t", "content_type": "other", "creator_intent": "i", "topics": [], "languages": ["English"],
+        "claims": [], "steps": [], "list_items": [], "suggested_actions": [], "original_quotes": [],
+        "missing_information": [], "screen_text_seen": [], "frames_viewed": frames, "transcript_quality": "good",
+        "exercises": [],
+    }  # fmt: skip
+    return record | changes
+
+
+def test_batch_validation_and_queue(tmp_path):
+    from insta2info import claude_batch as cb
+
+    frames = [f"at_0000{i}.0s.jpg" for i in range(5)]
+    assert cb.validate(batch_record(frames), frames) == []
+    assert cb.validate(batch_record([]), frames)  # no pictures reported although some exist
+    assert cb.validate(batch_record(frames + ["fake.jpg"]), frames)  # invented picture
+    assert cb.validate(batch_record(frames, content_type="nonsense"), frames)
+    assert cb.validate(batch_record(frames, takeaway=" "), frames)
+
+    conn = db.connect(tmp_path)
+    inventory.import_file(conn, make_extract(tmp_path, 4))
+    conn.execute("UPDATE videos SET frames_status = 'done', transcript_status = 'done'")
+    ids = [r["id"] for r in conn.execute("SELECT id FROM videos ORDER BY saved_at")]
+    old = json.dumps(batch_record([]))
+    conn.execute("INSERT INTO summaries VALUES (?, ?, ?, 0)", (ids[1], old, BY_CLAUDE))
+    conn.execute("INSERT INTO summaries VALUES (?, ?, ?, 0)", (ids[2], json.dumps(batch_record(["a.jpg"])), BY_CLAUDE))
+    conn.commit()
+    order = cb.queue(conn, 10)
+    assert order[0] == ids[1] and ids[2] not in order  # redo first; records with pictures are kept
+    assert set(order) == {ids[0], ids[1], ids[3]}
+    for _ in range(cb.MAX_TRIES):
+        cb.fail(conn, ids[1], "boom")
+    assert ids[1] not in cb.queue(conn, 10)
+
+
+def test_batch_run_stores_valid_and_keeps_old(tmp_path):
+    from insta2info import claude_batch as cb
+
+    conn = db.connect(tmp_path)
+    inventory.import_file(conn, make_extract(tmp_path, 2))
+    conn.execute("UPDATE videos SET frames_status = 'done', transcript_status = 'done'")
+    ids = [r["id"] for r in conn.execute("SELECT id FROM videos ORDER BY saved_at")]
+    conn.execute("INSERT INTO summaries VALUES (?, ?, ?, 0)", (ids[0], json.dumps(batch_record([])), BY_CLAUDE))
+    conn.commit()
+    for video_id in ids:
+        frames = tmp_path / "cases" / video_id / "frames"
+        frames.mkdir(parents=True)
+        for i in range(3):
+            (frames / f"at_0000{i}.0s.jpg").write_bytes(b"x")
+    names = [f"at_0000{i}.0s.jpg" for i in range(3)]
+    good = json.dumps({"is_error": False, "structured_output": batch_record(names)})
+    fake = tmp_path / "claude"
+    fake.write_text(f"#!/bin/sh\ncat <<'EOF'\n{good}\nEOF\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+    assert cb.run_batch(conn, tmp_path, count=5, claude=str(fake), log=lambda m: None) == 2
+    assert {r["model"] for r in conn.execute("SELECT model FROM summaries")} == {cb.BATCH_MODEL}
+    assert conn.execute("SELECT COUNT(*) FROM summaries_old").fetchone()[0] == 1
+    assert done_today(conn) == 0  # does not count as agy work
+
+    bad = tmp_path / "claude_bad"
+    bad.write_text("#!/bin/sh\necho not json\n")
+    bad.chmod(bad.stat().st_mode | stat.S_IEXEC)
+    conn.execute("DELETE FROM summaries WHERE id = ?", (ids[1],))
+    conn.commit()
+    assert cb.run_batch(conn, tmp_path, count=5, claude=str(bad), log=lambda m: None) == 0
+    assert conn.execute("SELECT tries FROM batch_tries WHERE id = ?", (ids[1],)).fetchone()[0] == 1
+
+
+def test_schedule_batch_job(tmp_path):
+    from insta2info.schedule import jobs
+
+    assert not any("claude-batch" in job for job in jobs(tmp_path))
+    assert any("claude-batch" in job and "*/15" in job for job in jobs(tmp_path, True))

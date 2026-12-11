@@ -101,7 +101,11 @@ def main(argv: list[str] | None = None) -> None:
     board.add_argument("--serve", action="store_true", help="also serve it at http://localhost:PORT")
     board.add_argument("--port", type=int, default=8765)
     timer = commands.add_parser("schedule", help="keep everything running through cron")
-    timer.add_argument("action", choices=("on", "off", "status"))
+    timer.add_argument("action", choices=("on", "off", "status", "batch-on", "batch-off"))
+    detail = commands.add_parser("claude-batch", help="detailed summaries by a headless Claude, every picture read")
+    detail.add_argument("--count", type=int, default=3)
+    detail.add_argument("--loop", action="store_true", help="start the next batch as soon as one ends; stop when none saved")
+    detail.add_argument("--model", default="", help="a model alias for claude, default: its own default")
     commands.add_parser("ensure", help="start the run and dashboard if they are not running")
     commands.add_parser("daily", help="rebuild topics, the workout list and other pages")
     brief = commands.add_parser("summarize", help="summaries with agy; run in your own terminal")
@@ -170,10 +174,22 @@ def dispatch(args, conn: sqlite3.Connection, root: Path, log) -> None:
             with single_run(root, "dashboard"):
                 keep_fresh(conn, root, port=args.port if args.serve else 0, log=log)
     elif args.command == "schedule":
-        if args.action != "status":
+        if args.action in ("on", "off"):
             install(root, args.action == "on")
-        ours = [job for job in jobs(db.PROJECT) if job in read_table().splitlines()]
+        elif args.action in ("batch-on", "batch-off"):
+            install(root, True, batch=args.action == "batch-on")
+        table = read_table().splitlines()
+        ours = [job for job in jobs(db.PROJECT, True) if job in table]
         print("Scheduled:" if ours else "Nothing is scheduled.", *ours, sep="\n")
+    elif args.command == "claude-batch":
+        from .claude_batch import run_batch
+
+        with single_run(root, "claude_batch"):
+            while True:
+                saved = run_batch(conn, root, count=args.count, model=args.model, log=log)
+                print(time.strftime("%d %b %H:%M"), f"{saved} saved", flush=True)
+                if not args.loop or saved == 0:  # nothing left, or a problem: cron tries again later
+                    break
     elif args.command == "ensure":
         ensure(conn, root, log=log)
     elif args.command == "daily":
